@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>SparkSafe Inspections</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f5f7;color:#1a1a2e;font-size:16px;}
+.hide{display:none!important;}
+.screen{min-height:100vh;}
+/* Topbar */
+.topbar{background:#1a1a2e;padding:16px;color:#fff;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+.back-btn{background:none;border:none;color:#fff;font-size:28px;cursor:pointer;line-height:1;padding:0 4px 0 0;}
+.topbar-title{font-weight:700;font-size:17px;}
+.topbar-sub{font-size:12px;color:#94a3b8;margin-top:1px;}
+/* Layout */
+.content{padding:16px;padding-bottom:100px;}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;padding:12px 16px;background:#fff;border-top:1px solid #e2e8f0;z-index:50;}
+/* Cards */
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);}
+.row-card{display:flex;align-items:center;gap:14px;cursor:pointer;}
+.row-icon{width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+/* Buttons */
+.btn-red{background:#c0392b;color:#fff;border:none;border-radius:10px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;width:100%;display:block;text-align:center;margin-bottom:10px;}
+.btn-white{background:#fff;color:#1a1a2e;border:1.5px solid #e2e8f0;border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;width:100%;display:block;text-align:center;margin-bottom:10px;}
+.btn-row{display:flex;gap:8px;}
+.btn-row .btn-red,.btn-row .btn-white{flex:1;margin-bottom:0;}
+/* Forms */
+.field{margin-bottom:14px;}
+.field label{font-size:11px;font-weight:700;color:#6b7280;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+.field input,.field textarea{width:100%;padding:10px 12px;border-radius:8px;border:1.5px solid #e2e8f0;font-size:14px;outline:none;font-family:inherit;}
+.field textarea{resize:vertical;min-height:70px;}
+/* Progress */
+.progress-wrap{background:#1a1a2e;padding:0 16px 12px;}
+.prog-track{height:4px;background:#2d3748;border-radius:2px;}
+.prog-fill{height:4px;background:#c0392b;border-radius:2px;transition:width .3s;}
+/* Yes/No buttons */
+.yn-wrap{display:flex;gap:6px;margin-top:8px;}
+.yn-btn{flex:1;padding:9px 4px;border-radius:7px;border:1.5px solid #e2e8f0;font-size:13px;font-weight:700;cursor:pointer;background:#fff;color:#9ca3af;}
+.yn-btn.yes{border-color:#27ae60;background:#e8f8f0;color:#27ae60;}
+.yn-btn.no{border-color:#c0392b;background:#fdecea;color:#c0392b;}
+.yn-btn.na{border-color:#64748b;background:#f1f5f9;color:#64748b;}
+/* Section header in report */
+.sec-hdr{background:linear-gradient(135deg,#1a1a2e,#2d3561);color:#fff;padding:7px 10px;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;border-radius:5px 5px 0 0;margin-top:16px;}
+/* Photo thumbnails */
+.photo-strip{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.photo-thumb{position:relative;width:70px;height:70px;}
+.photo-thumb img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;}
+.photo-del{position:absolute;top:-5px;right:-5px;background:#c0392b;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.photo-add-btn{margin-top:8px;background:#f7f8fc;border:1px dashed #cbd5e1;border-radius:7px;padding:7px 12px;font-size:12px;cursor:pointer;color:#6b7280;}
+/* Signature canvas */
+#sig-canvas{border:1.5px solid #e2e8f0;border-radius:8px;background:#fff;touch-action:none;display:block;width:100%;}
+/* ======================== REPORT OVERLAY ======================== */
+#report-overlay{display:none;position:fixed;inset:0;z-index:999;background:#e8eaf0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+#report-overlay.open{display:block;}
+.rv-bar{background:#1a1a2e;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.rv-bar-title{color:#fff;font-weight:700;font-size:14px;}
+.rv-close{background:none;border:none;color:#fff;font-size:26px;cursor:pointer;line-height:1;padding:0;}
+.rv-body{background:#fff;max-width:760px;margin:12px auto 40px;border-radius:8px;overflow:hidden;}
+.rv-header{background:linear-gradient(135deg,#1a1a2e,#2d3561);padding:22px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.rv-content{padding:18px 20px 36px;}
+.rv-summary{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.rv-sbox{flex:1;min-width:70px;background:#f7f8fc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;}
+.rv-sl{font-size:8px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
+.rv-sv{font-size:12px;font-weight:700;}
+.rv-table{width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-top:none;}
+.rv-table td{font-size:10.5px;padding:6px 8px;border-bottom:1px solid #eef0f3;vertical-align:top;line-height:1.4;}
+.rv-table tr:last-child td{border-bottom:none;}
+.rv-table tr:nth-child(even){background:#fafafa;}
+.rv-table th{font-size:8.5px;padding:6px 8px;background:#f7f8fc;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#6b7280;border-bottom:2px solid #e2e8f0;text-align:left;white-space:nowrap;}
+.badge-yes{display:inline-block;padding:2px 8px;border-radius:20px;background:#e8f8f0;color:#27ae60;font-weight:700;font-size:10px;}
+.badge-no{display:inline-block;padding:2px 8px;border-radius:20px;background:#fdecea;color:#c0392b;font-weight:700;font-size:10px;}
+.badge-na{display:inline-block;padding:2px 8px;border-radius:20px;background:#f3f4f6;color:#9ca3af;font-weight:700;font-size:10px;}
+.def-none{background:#e8f8f0;border:1px solid #a7f3d0;border-radius:8px;padding:12px;color:#27ae60;font-weight:700;font-size:12px;margin-top:8px;}
+.def-item{border-left:3px solid #c0392b;padding:6px 10px;margin-bottom:5px;background:#fdecea;border-radius:0 5px 5px 0;font-size:10.5px;}
+.rv-sig{margin-top:22px;padding-top:18px;border-top:2px solid #e2e8f0;}
+
+@media print{
+  body > *:not(#report-overlay){display:none!important;}
+  #report-overlay{display:block!important;position:static;overflow:visible;background:#fff;}
+  .rv-bar{display:none!important;}
+  .rv-body{margin:0;border-radius:0;box-shadow:none;}
+  .rv-content{padding:12px 16px 24px;}
+}
+@page{margin:.45in;size:letter;}
+</style>
+</head>
+<body>
+
+<!-- ===================== REPORT OVERLAY ===================== -->
+<div id="report-overlay">
+  <div class="rv-bar">
+    <span class="rv-bar-title">🔥 SparkSafe Report</span>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button onclick="printReport()" style="background:#c0392b;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">🖨️ Print / PDF</button>
+      <button class="rv-close" onclick="closeReport()">✕</button>
+    </div>
+  </div>
+  <div class="rv-body" id="rv-body"></div>
+</div>
+
+<!-- ===================== HOME ===================== -->
+<div id="scr-home" class="screen">
+  <div style="background:#1a1a2e;padding:28px 20px 22px;">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:6px;">
+      <div style="width:46px;height:46px;border-radius:12px;background:#c0392b;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🔥</div>
+      <div><div style="font-size:20px;font-weight:800;color:#fff;">SparkSafe</div><div style="font-size:12px;color:#64748b;">Inspections INC · LIC#P25582</div></div>
+    </div>
+    <div style="font-size:12px;color:#475569;">845-825-4187</div>
+  </div>
+  <div class="content">
+    <div style="font-size:11px;color:#6b7280;margin-bottom:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Quick Actions</div>
+    <div class="card row-card" onclick="showCustomers()">
+      <div class="row-icon" style="background:#fff0f0;">🏢</div>
+      <div><div style="font-weight:700;font-size:15px;">Start New Inspection</div><div style="font-size:12px;color:#6b7280;">Select or add a customer</div></div>
+      <div style="margin-left:auto;font-size:20px;color:#9ca3af;">›</div>
+    </div>
+    <div class="card row-card" onclick="showHistory()">
+      <div class="row-icon" style="background:#f0fff4;">📋</div>
+      <div><div style="font-weight:700;font-size:15px;">Report History</div><div style="font-size:12px;color:#6b7280;" id="report-count-lbl">0 reports saved</div></div>
+      <div style="margin-left:auto;font-size:20px;color:#9ca3af;">›</div>
+    </div>
+    <div id="recent-section" class="hide">
+      <div style="font-size:11px;color:#6b7280;margin:20px 0 10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Recent Reports</div>
+      <div id="recent-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== CUSTOMERS ===================== -->
+<div id="scr-customers" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('home')">‹</button>
+    <div><div class="topbar-title">Select Customer</div></div>
+  </div>
+  <div class="content">
+    <button class="btn-red" onclick="show('new-customer')">+ Add New Customer</button>
+    <div id="customer-list"><div style="text-align:center;color:#6b7280;padding:36px;">No customers yet.</div></div>
+  </div>
+</div>
+
+<!-- ===================== NEW CUSTOMER ===================== -->
+<div id="scr-new-customer" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('customers')">‹</button>
+    <div><div class="topbar-title">New Customer</div></div>
+  </div>
+  <div class="content">
+    <div class="field"><label>Property / Customer Name *</label><input id="nc-name" placeholder="e.g. 545 West Central Unit 301"/></div>
+    <div class="field"><label>Street Address *</label><input id="nc-addr" placeholder="e.g. 545 W Central Ave"/></div>
+    <div class="field"><label>City *</label><input id="nc-city" placeholder="e.g. Monsey"/></div>
+    <div class="field"><label>State</label><input id="nc-state" placeholder="NY"/></div>
+    <div class="field"><label>Zip</label><input id="nc-zip" placeholder="10952"/></div>
+    <div class="field"><label>Customer Email</label><input id="nc-email" type="email" placeholder="customer@email.com"/></div>
+    <div class="field"><label>Customer Phone</label><input id="nc-phone" type="tel" placeholder="845-000-0000"/></div>
+    <button class="btn-red" onclick="saveCustomer()">Save & Continue →</button>
+  </div>
+</div>
+
+<!-- ===================== INSPECTION TYPE ===================== -->
+<div id="scr-insp-type" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('customers')">‹</button>
+    <div><div class="topbar-title">New Inspection</div><div class="topbar-sub" id="type-cust-label"></div></div>
+  </div>
+  <div class="content">
+    <div style="font-size:11px;color:#6b7280;margin-bottom:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Select Type</div>
+    <div class="card row-card" onclick="startInspection('wet')">
+      <div class="row-icon" style="background:#eff6ff;">💧</div>
+      <div><div style="font-weight:700;font-size:15px;">Wet Pipe System</div><div style="font-size:12px;color:#6b7280;">Annual NFPA 25</div></div>
+      <div style="margin-left:auto;font-size:20px;color:#9ca3af;">›</div>
+    </div>
+    <div class="card row-card" onclick="startInspection('dry')">
+      <div class="row-icon" style="background:#f0fff4;">🌬️</div>
+      <div><div style="font-weight:700;font-size:15px;">Dry Pipe System</div><div style="font-size:12px;color:#6b7280;">Annual NFPA 25</div></div>
+      <div style="margin-left:auto;font-size:20px;color:#9ca3af;">›</div>
+    </div>
+    <div class="card row-card" onclick="startInspection('backflow')">
+      <div class="row-icon" style="background:#fff0f0;">🔄</div>
+      <div><div style="font-weight:700;font-size:15px;">Backflow Testing</div><div style="font-size:12px;color:#6b7280;">Backflow preventer test</div></div>
+      <div style="margin-left:auto;font-size:20px;color:#9ca3af;">›</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== INSPECTION FORM ===================== -->
+<div id="scr-inspection" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" id="insp-back">‹</button>
+    <div style="flex:1;"><div class="topbar-title" id="insp-sec-name">Section</div><div class="topbar-sub" id="insp-sec-num">1 of 9</div></div>
+  </div>
+  <div class="progress-wrap"><div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div></div>
+  <div class="content" id="insp-questions"></div>
+  <div class="bottom-bar"><button class="btn-red" id="insp-next-btn" style="margin:0;">Next Section →</button></div>
+  <input type="file" id="photo-file" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoFile(event)"/>
+</div>
+
+<!-- ===================== DRAIN TEST ===================== -->
+<div id="scr-drain" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('inspection')">‹</button>
+    <div><div class="topbar-title">Main Drain Flow Tests</div></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div style="font-weight:700;color:#c0392b;margin-bottom:14px;">Wet System</div>
+      <div class="field"><label>Initial Static (psi)</label><input id="d-init" type="number" placeholder="e.g. 130"/></div>
+      <div class="field"><label>Residual (psi)</label><input id="d-resid" type="number" placeholder="e.g. 100"/></div>
+      <div class="field"><label>Static (psi)</label><input id="d-stat" type="number" placeholder="e.g. 130"/></div>
+      <div class="field"><label>Seconds to Return</label><input id="d-secs" type="number" placeholder="e.g. 55"/></div>
+      <div class="field"><label>Flow Observed?</label><div class="yn-wrap" id="dr-flow-wrap"></div></div>
+      <div class="field"><label>Waterflow Alarm Operate?</label><div class="yn-wrap" id="dr-alarm-wrap"></div></div>
+      <div class="field"><label>Comparable to Previous?</label><div class="yn-wrap" id="dr-comp-wrap"></div></div>
+    </div>
+  </div>
+  <div class="bottom-bar"><button class="btn-red" style="margin:0;" onclick="saveDrainNext()">Next: Inspector Test →</button></div>
+</div>
+
+<!-- ===================== INSPECTOR TEST ===================== -->
+<div id="scr-it" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('drain')">‹</button>
+    <div><div class="topbar-title">Inspector's Test Connection</div></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="field"><label>Location</label><input id="it-loc" placeholder="e.g. In the basement unit 101"/></div>
+      <div class="field"><label>Description</label><input id="it-desc" placeholder="e.g. On the riser"/></div>
+      <div class="field"><label>Time to Alarm (seconds)</label><input id="it-time" type="number" placeholder="e.g. 43"/></div>
+      <div class="field"><label>Reported?</label><div class="yn-wrap" id="it-rep-wrap"></div></div>
+      <div class="field"><label>Smooth Orifice?</label><div class="yn-wrap" id="it-ori-wrap"></div></div>
+      <div class="field"><label>Easily Accessible?</label><div class="yn-wrap" id="it-acc-wrap"></div></div>
+      <div class="field"><label>Signs?</label><div class="yn-wrap" id="it-signs-wrap"></div></div>
+      <div class="field"><label>Pass?</label><div class="yn-wrap" id="it-pass-wrap"></div></div>
+    </div>
+  </div>
+  <div class="bottom-bar"><button class="btn-red" style="margin:0;" onclick="saveITNext()">Next: Deficiencies →</button></div>
+</div>
+
+<!-- ===================== DEFICIENCIES ===================== -->
+<div id="scr-deficiencies" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('it')">‹</button>
+    <div><div class="topbar-title">Deficiencies</div></div>
+  </div>
+  <div class="content">
+    <div id="def-auto-list"></div>
+    <div class="field" style="margin-top:12px;"><label>Additional Notes</label><textarea id="def-extra" placeholder="Any additional notes..."></textarea></div>
+  </div>
+  <div class="bottom-bar"><button class="btn-red" style="margin:0;" onclick="show('signature')">Next: Signature →</button></div>
+</div>
+
+<!-- ===================== SIGNATURE ===================== -->
+<div id="scr-signature" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('deficiencies')">‹</button>
+    <div><div class="topbar-title">Inspector Signature</div></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <p style="font-size:12px;color:#6b7280;margin-bottom:12px;line-height:1.6;">I state that the information on this form is correct at the time and place of my inspection, and all equipment tested at this time was left in operational condition upon completion of this inspection except as noted.</p>
+      <div style="font-size:12px;font-weight:700;color:#6b7280;margin-bottom:10px;" id="sig-label">Inspector: Chaim R.</div>
+      <canvas id="sig-canvas" height="120"></canvas>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn-white" style="margin:0;" onclick="clearSig()">Clear</button>
+      </div>
+    </div>
+    <button class="btn-red" onclick="finishReport()">✓ Generate Report</button>
+  </div>
+</div>
+
+<!-- ===================== REPORT DONE ===================== -->
+<div id="scr-report-done" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('home')">‹</button>
+    <div><div class="topbar-title">Report Ready</div><div class="topbar-sub" id="done-sub-lbl"></div></div>
+  </div>
+  <div class="content">
+    <div class="card" style="background:linear-gradient(135deg,#1a1a2e,#2d3561);color:#fff;text-align:center;padding:28px 20px;">
+      <div style="font-size:42px;margin-bottom:10px;">✅</div>
+      <div style="font-size:18px;font-weight:800;margin-bottom:4px;">Inspection Complete!</div>
+      <div style="font-size:13px;color:#94a3b8;" id="done-cust-lbl"></div>
+      <div style="font-size:12px;color:#64748b;margin-top:4px;" id="done-date-lbl"></div>
+    </div>
+    <button class="btn-red" style="font-size:16px;padding:16px;" onclick="openCurrentReport()">📄 View Full Report</button>
+    <div class="card" style="background:#f8fafc;">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px;">📱 To save as PDF on iPhone:</div>
+      <div style="font-size:12px;color:#6b7280;line-height:2;">
+        1. Tap <strong>View Full Report</strong> above<br/>
+        2. Tap the <strong>🖨️ Print / PDF</strong> button at the top<br/>
+        3. The print dialog opens<br/>
+        4. <strong>Pinch outward</strong> on the preview → becomes PDF<br/>
+        5. Tap Share → <strong>Save to Files</strong>
+      </div>
+    </div>
+    <button class="btn-white" onclick="emailCurrentReport()">📧 Email Customer</button>
+  </div>
+</div>
+
+<!-- ===================== HISTORY ===================== -->
+<div id="scr-history" class="screen hide">
+  <div class="topbar">
+    <button class="back-btn" onclick="show('home')">‹</button>
+    <div><div class="topbar-title">Report History</div></div>
+  </div>
+  <div class="content" id="history-list">
+    <div style="text-align:center;color:#6b7280;padding:48px;">No reports yet.</div>
+  </div>
+</div>
+
+<script>
+// ===========================
+// DATA
+// ===========================
+const SECS = {
+  "OWNER SECTION":["Is the building occupied?","Has the occupancy classification, hazard of contents, and/or storage method remained the same since the last inspection?","Are all fire protection systems in service?","Has the system remained in service without modification since the last inspection?","Was the system free of actuations of devices or alarms since the last inspection?"],
+  "VALVE AREA":["Is Hydraulic Design Information Sign or Pipe Schedule System sign provided, attached securely and legible?","Are the control valves supervised with seals in correct (open or closed) position?","Are the control valves supervised with seals locked or is supervision in place?","Are the control valves supervised with seals accessible?","Are the control valves supervised with seals free from leaks?","Do the control valves supervised with seals have appropriate wrenches?","Are the control valves supervised with seals properly identified?","Are the control valves with locks in correct (open or closed) position?","Are the control valves with locks locked or is supervision in place?","Are the control valves with locks accessible?","Are the control valves with locks free from any leaks?","Do the control valves with locks have the appropriate wrenches?","Are the control valves with locks properly identified?","Are the control valves with electrical supervision in correct (open or closed) position?","Are the control valves with electrical supervision locked or is supervision in place?","Are the control valves with electrical supervision accessible?","Are the control valves with electrical supervision free from any leaks?","Do the control valves with electrical supervision have the appropriate wrenches?","Are the control valves with electrical supervision properly identified?","Are all check valves externally inspected, operating properly, and are in good condition?","Are the gauges on system showing normal water supply pressure?","Are Pressure reducing valves (sprinkler system) in open position and not leaking?","Are Pressure reducing valves (sprinkler system) with downstream pressure per the design?","Are Pressure reducing valves in good condition including no handwheels broken?","Have the mechanical waterflow alarm devices passed tests by opening inspector's test connection/bypass connection with alarms actuating and flow observed?","Do valve supervisory switches indicate movement?","The electrical waterflow alarm devices passed test by opening inspector's test connection/bypass connection with alarms actuating and flow observed?","Have post indicating valves been opened until spring or torsion felt in the rod and then closed back 1/4 turn?","All control valves operated through full range and returned to normal position?","Have pressure reducing valves passed partial flow test?"],
+  "BACKFLOW PREVENTERS":["Is relief port on RPZ device not discharging?","Have backflow devices passed forward flow test?"],
+  "ALARMS":["Are alarms and supervisory devices not damaged?","Do low temperature alarms look ok?"],
+  "FIRE DEPARTMENT CONNECTION":["Is the FDC plainly visible and easily accessible?","Is the FDC easily accessible?","Are the FDC swivels and couplings not damaged?","Are the FDC caps and plugs in place and undamaged?","Are the FDC gaskets in place?","Is the FDC check valve free of leaks?","Is the clapper and automatic drain valve in place and properly operating?","Is the FDC identification sign(s) in place?"],
+  "PIPES":["Are the visible pipe and fittings in good condition with no external corrosion?","Do visible pipe and fittings have no mechanical damage or leaks?","Does visible pipe have no external loads?","Are visible pipe hangers and seismic braces not damaged or loose?","Is the pipe through freezers free of any ice blockage?"],
+  "SPRINKLER HEADS":["Are there the proper number and type of spare sprinklers with a list in place?","Are visible sprinklers in the proper position: upright, pendent, sidewall?","Are visible sprinklers free of corrosion and physical damage?","Is there proper clearance below the sprinklers?","Are visible sprinklers free of foreign materials including foreign paint?","Is there liquid in all visible glass bulb sprinklers?","Are there spare sprinklers and a sprinkler wrench?","Are all the sprinklers dated 1920 or later?","Fast response sprinklers installed for 20 or more years replaced or successfully sample tested within last 10 years?","Standard response sprinklers installed for 50 or more years replaced or successfully sample tested within last 10 years?","Standard response sprinklers installed 75 or more years replaced or successfully sample tested within last 5 years?","Dry-type sprinklers installed 15 or more years replaced or successfully sample tested within last 10 years?","Spare sprinkler kept in area not exceeding maximum ceiling temperatures?"],
+  "MAINTENANCE":["If a sprinkler failed a sample test, were all the sprinklers represented by that sample replaced?","If sprinklers have been replaced, were they proper replacements?","Was heat tape inspected per the manufacturer's instructions?","If conditions were found that required flushing, was flushing of the system conducted?","Have adjusted, repaired, reconditioned, or replaced components had proper tests/inspections performed?","Was a valve status test conducted after opening any closed valve?","Operating stem of all OS&Y valves lubricated, completely closed and reopened?","Have sprinklers and spray nozzles protecting commercial cooking equipment and ventilating systems been replaced annually?","Is the system free of obstructions?"],
+  "WET VALVE":["Is the alarm valve and associated trim free from physical damage?","Is the trim in correct (open or closed) position?","Is there no leakage in the retarding chamber or drains?"]
+};
+const SEC_NAMES = Object.keys(SECS);
+
+let customers=[], reports=[], curCustomer=null, curType='wet';
+let answers={}, notes={}, photos={};
+let curSec=0;
+let drain={flow:'Yes',alarm:'Yes',comp:'Yes'};
+let itd={rep:'Yes',ori:'Yes',acc:'Yes',signs:'Yes',pass:'Yes'};
+let currentReport=null;
+let photoTargetQ=null;
+
+// ===========================
+// NAVIGATION
+// ===========================
+function show(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hide'));
+  document.getElementById('scr-'+name).classList.remove('hide');
+  window.scrollTo(0,0);
+}
+function showCustomers(){ renderCustomers(); show('customers'); }
+function showHistory(){ renderHistory(); show('history'); }
+
+// ===========================
+// CUSTOMERS
+// ===========================
+function renderCustomers(){
+  const el=document.getElementById('customer-list');
+  if(!customers.length){el.innerHTML='<div style="text-align:center;color:#6b7280;padding:36px;">No customers yet.</div>';return;}
+  el.innerHTML=customers.map((c,i)=>`
+    <div class="card" style="cursor:pointer;" onclick="pickCustomer(${i})">
+      <div style="font-weight:700;">${c.name}</div>
+      <div style="font-size:13px;color:#6b7280;">${c.address}, ${c.city} ${c.state}</div>
+      ${c.phone?`<div style="font-size:12px;color:#6b7280;">${c.phone}</div>`:''}
+    </div>`).join('');
+}
+function saveCustomer(){
+  const n=val('nc-name'),a=val('nc-addr'),c=val('nc-city');
+  if(!n||!a||!c){alert('Name, address and city required.');return;}
+  const cust={name:n,address:a,city:c,state:val('nc-state'),zip:val('nc-zip'),email:val('nc-email'),phone:val('nc-phone')};
+  customers.push(cust);
+  pickCustomer(customers.length-1);
+}
+function pickCustomer(i){
+  curCustomer=customers[i];
+  document.getElementById('type-cust-label').textContent=curCustomer.name;
+  show('insp-type');
+}
+
+// ===========================
+// INSPECTION
+// ===========================
+function startInspection(type){
+  curType=type; answers={}; notes={}; photos={}; curSec=0;
+  drain={flow:'Yes',alarm:'Yes',comp:'Yes'};
+  itd={rep:'Yes',ori:'Yes',acc:'Yes',signs:'Yes',pass:'Yes'};
+  renderSection();
+  show('inspection');
+}
+
+function renderSection(){
+  const name=SEC_NAMES[curSec], qs=SECS[name];
+  const pct=Math.round(curSec/SEC_NAMES.length*100);
+  document.getElementById('insp-sec-name').textContent=name;
+  document.getElementById('insp-sec-num').textContent=`Section ${curSec+1} of ${SEC_NAMES.length}`;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  const isLast=curSec===SEC_NAMES.length-1;
+  const nb=document.getElementById('insp-next-btn');
+  nb.textContent=isLast?'Continue to Flow Tests →':'Next Section →';
+  nb.onclick=isLast?()=>initDrain():()=>{curSec++;renderSection();window.scrollTo(0,0);};
+  document.getElementById('insp-back').onclick=curSec===0?()=>show('insp-type'):()=>{curSec--;renderSection();};
+
+  document.getElementById('insp-questions').innerHTML=qs.map((q,i)=>{
+    const ans=answers[q]||'NA';
+    const eid=`q-${curSec}-${i}`;
+    return `<div class="card" id="qcard-${eid}" style="margin-bottom:10px;">
+      <div style="font-size:13px;font-weight:500;line-height:1.45;margin-bottom:8px;">${q}</div>
+      <div class="yn-wrap">
+        <button class="yn-btn ${ans==='Yes'?'yes':''}" onclick="setAnswer('${eid}','${escQ(q)}','Yes',this)">Yes</button>
+        <button class="yn-btn ${ans==='No'?'no':''}" onclick="setAnswer('${eid}','${escQ(q)}','No',this)">No</button>
+        <button class="yn-btn ${!answers[q]||ans==='NA'?'na':''}" onclick="setAnswer('${eid}','${escQ(q)}','NA',this)">NA</button>
+      </div>
+      <div id="note-wrap-${eid}" style="display:${ans==='No'?'block':'none'};">
+        <textarea style="width:100%;margin-top:8px;padding:8px;border-radius:7px;border:1.5px solid #c0392b;font-size:12px;outline:none;font-family:inherit;resize:vertical;min-height:52px;box-sizing:border-box;" placeholder="Note / deficiency..." oninput="notes[unescQ('${escQ(q)}')]=this.value">${notes[q]||''}</textarea>
+      </div>
+      <div id="photos-${eid}" class="photo-strip"></div>
+      <button class="photo-add-btn" onclick="addPhoto('${eid}','${escQ(q)}')">📷 Add Photo</button>
+    </div>`;
+  }).join('');
+
+  // Render existing photos
+  qs.forEach((q,i)=>renderThumbs(`q-${curSec}-${i}`,q));
+}
+
+function escQ(q){return encodeURIComponent(q).replace(/'/g,'%27');}
+function unescQ(q){return decodeURIComponent(q);}
+
+function setAnswer(eid,qenc,val,btn){
+  const q=unescQ(qenc);
+  answers[q]=val;
+  const wrap=document.getElementById('qcard-'+eid);
+  wrap.querySelectorAll('.yn-btn').forEach(b=>b.className='yn-btn');
+  btn.className='yn-btn '+(val==='Yes'?'yes':val==='No'?'no':'na');
+  document.getElementById('note-wrap-'+eid).style.display=val==='No'?'block':'none';
+}
+
+function addPhoto(eid,qenc){
+  photoTargetQ={eid,q:unescQ(qenc)};
+  document.getElementById('photo-file').click();
+}
+function handlePhotoFile(e){
+  const file=e.target.files[0]; if(!file||!photoTargetQ) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const q=photoTargetQ.q, eid=photoTargetQ.eid;
+    if(!photos[q]) photos[q]=[];
+    photos[q].push(ev.target.result);
+    renderThumbs(eid,q);
+  };
+  reader.readAsDataURL(file);
+  e.target.value='';
+}
+function renderThumbs(eid,q){
+  const el=document.getElementById('photos-'+eid); if(!el) return;
+  const qp=photos[q]||[];
+  el.innerHTML=qp.map((src,pi)=>`
+    <div class="photo-thumb">
+      <img src="${src}"/>
+      <button class="photo-del" onclick="removePhoto('${escQ(q)}',${pi},'${eid}')">✕</button>
+    </div>`).join('');
+}
+function removePhoto(qenc,pi,eid){
+  const q=unescQ(qenc);
+  photos[q].splice(pi,1);
+  renderThumbs(eid,q);
+}
+
+// ===========================
+// DRAIN
+// ===========================
+function initDrain(){
+  buildYN('dr-flow-wrap','flow',drain,['Yes','No','NA']);
+  buildYN('dr-alarm-wrap','alarm',drain,['Yes','No','NA']);
+  buildYN('dr-comp-wrap','comp',drain,['Yes','No','NA']);
+  show('drain');
+}
+function saveDrainNext(){
+  drain.init=val('d-init'); drain.resid=val('d-resid'); drain.stat=val('d-stat'); drain.secs=val('d-secs');
+  buildYN('it-rep-wrap','rep',itd,['Yes','No']);
+  buildYN('it-ori-wrap','ori',itd,['Yes','No']);
+  buildYN('it-acc-wrap','acc',itd,['Yes','No']);
+  buildYN('it-signs-wrap','signs',itd,['Yes','No']);
+  buildYN('it-pass-wrap','pass',itd,['Yes','No']);
+  show('it');
+}
+function saveITNext(){
+  itd.loc=val('it-loc'); itd.desc=val('it-desc'); itd.time=val('it-time');
+  renderDeficiencies();
+  show('deficiencies');
+}
+function buildYN(wrapId, field, store, opts){
+  const el=document.getElementById(wrapId); if(!el) return;
+  el.innerHTML=opts.map(v=>{
+    const cls=store[field]===v?(v==='Yes'?'yes':v==='No'?'no':'na'):'';
+    return `<button class="yn-btn ${cls}" onclick="pickYN('${wrapId}','${field}',this,'${v}')">${v}</button>`;
+  }).join('');
+}
+function pickYN(wrapId,field,btn,v){
+  document.getElementById(wrapId).querySelectorAll('.yn-btn').forEach(b=>b.className='yn-btn');
+  btn.className='yn-btn '+(v==='Yes'?'yes':v==='No'?'no':'na');
+  if(wrapId.startsWith('dr-')) drain[field]=v;
+  else itd[field]=v;
+}
+
+// ===========================
+// DEFICIENCIES
+// ===========================
+function renderDeficiencies(){
+  const bad=Object.entries(answers).filter(([,v])=>v==='No');
+  const el=document.getElementById('def-auto-list');
+  if(!bad.length){
+    el.innerHTML='<div style="background:#e8f8f0;border:1px solid #a7f3d0;border-radius:8px;padding:12px;color:#27ae60;font-weight:700;font-size:13px;">✓ No deficiencies found</div>';
+    return;
+  }
+  el.innerHTML=`<div class="card" style="background:#fffbeb;border:1px solid #fde68a;">
+    <div style="font-weight:700;color:#e67e22;margin-bottom:8px;">⚠ Items marked NO:</div>
+    ${bad.map(([q])=>`<div style="font-size:12px;margin-bottom:5px;padding-left:8px;border-left:3px solid #e67e22;">${q}${notes[q]?`<div style="color:#6b7280;font-size:11px;margin-top:2px;">Note: ${notes[q]}</div>`:''}</div>`).join('')}
+  </div>`;
+}
+
+// ===========================
+// SIGNATURE
+// ===========================
+(function(){
+  let drawing=false;
+  window.addEventListener('load',()=>{
+    const canvas=document.getElementById('sig-canvas');
+    canvas.width=Math.min(canvas.parentElement.clientWidth-32,400);
+    const ctx=canvas.getContext('2d');
+    const pos=(e,c)=>{const r=c.getBoundingClientRect(),s=e.touches?e.touches[0]:e;return{x:s.clientX-r.left,y:s.clientY-r.top};};
+    canvas.addEventListener('mousedown',e=>{drawing=true;const p=pos(e,canvas);ctx.beginPath();ctx.moveTo(p.x,p.y);});
+    canvas.addEventListener('mousemove',e=>{if(!drawing)return;const p=pos(e,canvas);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.strokeStyle='#111';ctx.lineTo(p.x,p.y);ctx.stroke();});
+    canvas.addEventListener('mouseup',()=>drawing=false);
+    canvas.addEventListener('touchstart',e=>{e.preventDefault();drawing=true;const p=pos(e,canvas);ctx.beginPath();ctx.moveTo(p.x,p.y);},{passive:false});
+    canvas.addEventListener('touchmove',e=>{e.preventDefault();if(!drawing)return;const p=pos(e,canvas);ctx.lineWidth=2.5;ctx.lineCap='round';ctx.strokeStyle='#111';ctx.lineTo(p.x,p.y);ctx.stroke();},{passive:false});
+    canvas.addEventListener('touchend',()=>drawing=false);
+    document.getElementById('sig-label').textContent=`Inspector: Chaim R. · ${new Date().toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'})}`;
+  });
+})();
+function clearSig(){const c=document.getElementById('sig-canvas');c.getContext('2d').clearRect(0,0,c.width,c.height);}
+
+// ===========================
+// FINISH REPORT
+// ===========================
+function finishReport(){
+  const now=new Date();
+  const d=now.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
+  currentReport={
+    id:Date.now(), displayDate:d, date:now.toISOString().split('T')[0],
+    customer:{...curCustomer}, type:curType,
+    answers:{...answers}, notes:{...notes}, photos:{...photos},
+    drain:{...drain}, itd:{...itd},
+    defExtra:val('def-extra'),
+    sig:document.getElementById('sig-canvas').toDataURL()
+  };
+  reports.unshift(currentReport);
+  updateHomeUI();
+  document.getElementById('done-sub-lbl').textContent=currentReport.customer.name;
+  document.getElementById('done-cust-lbl').textContent=currentReport.customer.name;
+  document.getElementById('done-date-lbl').textContent=d;
+  show('report-done');
+}
+function updateHomeUI(){
+  document.getElementById('report-count-lbl').textContent=`${reports.length} report${reports.length!==1?'s':''} saved`;
+  if(!reports.length) return;
+  document.getElementById('recent-section').classList.remove('hide');
+  document.getElementById('recent-list').innerHTML=reports.slice(0,3).map((r,i)=>`
+    <div class="card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="openReportAt(${i})">
+      <div><div style="font-weight:700;font-size:14px;">${r.customer.name}</div><div style="font-size:12px;color:#6b7280;">${r.customer.address} · ${r.displayDate}</div></div>
+      <span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;">${r.type.toUpperCase()}</span>
+    </div>`).join('');
+}
+
+// ===========================
+// REPORT BUILDER
+// ===========================
+function badge(a){
+  if(a==='Yes') return '<span class="badge-yes">YES</span>';
+  if(a==='No') return '<span class="badge-no">NO</span>';
+  return '<span class="badge-na">N/A</span>';
+}
+
+function buildReportHTML(r){
+  const bad=Object.entries(r.answers||{}).filter(([,v])=>v==='No');
+  let qHTML='';
+  Object.entries(SECS).forEach(([sec,qs])=>{
+    qHTML+=`<div class="sec-hdr">${sec}</div><table class="rv-table">`;
+    qs.forEach((q,i)=>{
+      const ans=r.answers[q]||'NA';
+      const note=r.notes&&r.notes[q]?`<div style="font-size:9px;color:#e67e22;margin-top:3px;">⚠ ${r.notes[q]}</div>`:'';
+      const qp=r.photos&&r.photos[q]&&r.photos[q].length
+        ?`<div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:3px;">${r.photos[q].map(p=>`<img src="${p}" style="width:65px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #e2e8f0;"/>`).join('')}</div>`:'';
+      qHTML+=`<tr style="background:${i%2===0?'#fff':'#fafafa'};"><td style="width:88%;">${q}${note}${qp}</td><td style="text-align:center;">${badge(ans)}</td></tr>`;
+    });
+    qHTML+='</table>';
+  });
+  const d=r.drain||{}, it=r.itd||{};
+  const th='style="font-size:8.5px;padding:5px 7px;background:#f7f8fc;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#6b7280;border-bottom:2px solid #e2e8f0;text-align:left;"';
+  let defHTML='';
+  if(!bad.length&&!r.defExtra){
+    defHTML='<div class="def-none">✓ No deficiencies found — system is in good working order</div>';
+  } else {
+    defHTML=bad.map(([q])=>`<div class="def-item">• ${q}${r.notes&&r.notes[q]?`<div style="font-size:9px;color:#7f1d1d;margin-top:2px;">Note: ${r.notes[q]}</div>`:''}</div>`).join('');
+    if(r.defExtra) defHTML+=`<div style="margin-top:8px;padding:8px;background:#fafafa;border:1px solid #e2e8f0;border-radius:6px;font-size:11px;">${r.defExtra}</div>`;
+  }
+  const sigImg=r.sig?`<img src="${r.sig}" style="display:block;max-width:180px;max-height:70px;margin-top:10px;padding-top:8px;border-top:1px solid #1a1a2e;"/>`:'<div style="height:50px;border-top:1px solid #1a1a2e;width:180px;margin-top:10px;"></div>';
+
+  return `
+    <div class="rv-header">
+      <div>
+        <div style="font-size:9px;color:#94a3b8;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;">Report of Inspection / Test · Annual NFPA 25</div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:12px;">Fire Sprinkler System Inspection</div>
+        <div style="font-size:9px;color:#cbd5e1;font-weight:700;text-transform:uppercase;margin-bottom:3px;">Property</div>
+        <div style="font-size:14px;font-weight:700;">${r.customer.name}</div>
+        <div style="font-size:11px;color:#94a3b8;">${r.customer.address}</div>
+        <div style="font-size:11px;color:#94a3b8;">${r.customer.city}${r.customer.state?', '+r.customer.state:''} ${r.customer.zip||''}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="font-size:20px;font-weight:900;color:#ef4444;letter-spacing:-1px;">SparkSafe</div>
+        <div style="font-size:9px;color:#94a3b8;margin-bottom:8px;">INSPECTIONS INC</div>
+        <div style="font-size:10px;color:#cbd5e1;line-height:2;">LIC#P25582<br>845-825-4187<br>Chaim R.<br><strong style="color:#fff;">${r.displayDate}</strong></div>
+      </div>
+    </div>
+    <div class="rv-content">
+      <div class="rv-summary">
+        <div class="rv-sbox"><div class="rv-sl">Type</div><div class="rv-sv">${r.type==='wet'?'Wet Pipe':r.type==='dry'?'Dry Pipe':'Backflow'}</div></div>
+        <div class="rv-sbox"><div class="rv-sl">Date</div><div class="rv-sv">${r.displayDate}</div></div>
+        <div class="rv-sbox"><div class="rv-sl">Deficiencies</div><div class="rv-sv" style="color:${bad.length?'#c0392b':'#27ae60'};">${bad.length?bad.length+' Found':'None'}</div></div>
+        <div class="rv-sbox"><div class="rv-sl">Inspector</div><div class="rv-sv">Chaim R.</div></div>
+      </div>
+      ${qHTML}
+      <div class="sec-hdr" style="margin-top:16px;">Main Drain Flow Tests</div>
+      <table class="rv-table"><thead><tr><th ${th}>System</th><th ${th}>Init Static</th><th ${th}>Residual</th><th ${th}>Static</th><th ${th}>Seconds</th><th ${th}>Flow</th><th ${th}>Alarm</th><th ${th}>Comparable</th></tr></thead>
+      <tbody><tr><td>Wet</td><td>${d.init||'—'}</td><td>${d.resid||'—'}</td><td>${d.stat||'—'}</td><td>${d.secs||'—'}</td><td>${badge(d.flow)}</td><td>${badge(d.alarm)}</td><td>${badge(d.comp)}</td></tr></tbody></table>
+      <div class="sec-hdr" style="margin-top:14px;">Inspector's Test Connection</div>
+      <table class="rv-table"><thead><tr><th ${th}>Location</th><th ${th}>Description</th><th ${th}>Time</th><th ${th}>Reported</th><th ${th}>Orifice</th><th ${th}>Access</th><th ${th}>Signs</th><th ${th}>Pass</th></tr></thead>
+      <tbody><tr><td>${it.loc||'—'}</td><td>${it.desc||'—'}</td><td>${it.time?it.time+'s':'—'}</td><td>${badge(it.rep)}</td><td>${badge(it.ori)}</td><td>${badge(it.acc)}</td><td>${badge(it.signs)}</td><td>${badge(it.pass)}</td></tr></tbody></table>
+      <div class="sec-hdr" style="margin-top:14px;border-radius:5px;margin-bottom:10px;">Deficiencies</div>
+      ${defHTML}
+      <div class="rv-sig">
+        <div style="font-size:9px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;">Inspector Certification</div>
+        <div style="font-size:10.5px;color:#6b7280;line-height:1.6;margin-bottom:14px;max-width:480px;">I state that the information on this form is correct at the time and place of my inspection, and all equipment tested at this time was left in operational condition upon completion of this inspection except as noted.</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+          <div><div style="font-size:9px;color:#9ca3af;font-weight:600;margin-bottom:3px;text-transform:uppercase;">Inspector</div><div style="font-size:13px;font-weight:700;">Chaim R.</div>${sigImg}</div>
+          <div style="text-align:right;"><div style="font-size:9px;color:#9ca3af;font-weight:600;margin-bottom:3px;text-transform:uppercase;">Date</div><div style="font-size:13px;font-weight:700;">${r.displayDate}</div><div style="margin-top:12px;font-size:9px;color:#9ca3af;">SparkSafe Inspections INC · LIC#P25582</div></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ===========================
+// OPEN / PRINT REPORT
+// ===========================
+function openReport(r){
+  document.getElementById('rv-body').innerHTML=buildReportHTML(r);
+  const overlay=document.getElementById('report-overlay');
+  overlay.classList.add('open');
+  overlay.scrollTop=0;
+}
+function openCurrentReport(){ if(currentReport) openReport(currentReport); }
+function openReportAt(i){ openReport(reports[i]); }
+function closeReport(){ document.getElementById('report-overlay').classList.remove('open'); }
+function printReport(){ window.print(); }
+
+// ===========================
+// EMAIL
+// ===========================
+function emailCurrentReport(){
+  if(!currentReport) return;
+  const r=currentReport;
+  const bad=Object.entries(r.answers||{}).filter(([,v])=>v==='No');
+  const sub=encodeURIComponent(`Fire Sprinkler Inspection Report — ${r.customer.name} — ${r.displayDate}`);
+  const body=encodeURIComponent(`Hi,\n\nYour annual fire sprinkler inspection is complete.\n\nProperty: ${r.customer.name}\nAddress: ${r.customer.address}, ${r.customer.city}\nDate: ${r.displayDate}\nDeficiencies: ${bad.length===0?'None':bad.length+' found'}\n\nPlease contact us with any questions.\n\nSparkSafe Inspections INC\nLIC#P25582\n845-825-4187`);
+  window.location.href=`mailto:${r.customer.email||''}?subject=${sub}&body=${body}`;
+}
+
+// ===========================
+// HISTORY
+// ===========================
+function renderHistory(){
+  const el=document.getElementById('history-list');
+  if(!reports.length){el.innerHTML='<div style="text-align:center;color:#6b7280;padding:48px;">No reports yet.</div>';return;}
+  el.innerHTML=reports.map((r,i)=>`
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <div style="font-weight:700;font-size:15px;">${r.customer.name}</div>
+          <div style="font-size:12px;color:#6b7280;">${r.customer.address}, ${r.customer.city}</div>
+          <div style="font-size:12px;color:#6b7280;">${r.displayDate}</div>
+        </div>
+        <span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;">${r.type.toUpperCase()}</span>
+      </div>
+      <button class="btn-red" style="margin:0;" onclick="openReportAt(${i})">📄 View Report</button>
+    </div>`).join('');
+}
+
+// ===========================
+// HELPERS
+// ===========================
+function val(id){return (document.getElementById(id)||{}).value||'';}
+</script>
+</body>
+</html>
